@@ -99,7 +99,7 @@
     aviso.setAttribute("aria-label", "Aviso de cookies");
     aviso.innerHTML =
       '<p>Usamos cookies para saber cuántas personas visitan la web y mejorarla. ' +
-      'No identificamos a nadie. <a href="privacidad.html">Más información</a></p>' +
+      'No identificamos a nadie. <a href="/privacidad.html">Más información</a></p>' +
       '<div class="aviso-cookies-botones">' +
       '<button type="button" class="aviso-rechazar">Rechazar</button>' +
       '<button type="button" class="aviso-aceptar">Aceptar</button>' +

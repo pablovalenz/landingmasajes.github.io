@@ -65,6 +65,14 @@ foreach ($CFG['servicios'] as $k => $s) {
   .trampa{position:absolute;left:-9999px}
   footer{text-align:center;color:var(--muted);font-size:.85rem;padding:0 16px 30px}
   footer a{color:var(--violeta)}
+  /* Aviso de cookies (mismo que la web) */
+  .aviso-cookies{position:fixed;left:16px;right:16px;bottom:16px;z-index:9999;max-width:640px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px;padding:16px 20px;background:#fff;color:var(--ink);border-radius:14px;box-shadow:0 6px 30px rgba(0,0,0,.18);font-size:14px}
+  .aviso-cookies p{margin:0;flex:1 1 260px}
+  .aviso-cookies a{color:var(--violeta)}
+  .aviso-cookies-botones{display:flex;gap:10px}
+  .aviso-cookies button{border:1px solid var(--violeta);border-radius:50px;padding:8px 20px;font:inherit;cursor:pointer}
+  .aviso-cookies .aviso-rechazar{background:transparent;color:var(--violeta)}
+  .aviso-cookies .aviso-aceptar{background:var(--violeta);color:#fff}
 </style>
 </head>
 <body>
@@ -131,6 +139,14 @@ const DL = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'
 const ML = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const fd = f => { const [y,m,d] = f.split('-').map(Number); return new Date(y, m-1, d); };
 
+// Medición de cada paso de la turnera (sin datos personales)
+function medir(evento, datos){
+  datos = datos || {};
+  if (window.gtag && window.__gaCargado) gtag('event', evento, Object.assign({transport_type:'beacon'}, datos));
+  if (window.clarity && window.__clarityCargado) window.clarity('event', evento);
+}
+const nombreServicio = id => (SERVICIOS.find(x => x.id===id) || {}).nombre || id;
+
 function habilitar(n){ for(let i=2;i<=4;i++) $('p'+i).classList.toggle('bloqueado', i>n); }
 
 $('servicios').innerHTML = SERVICIOS.map(s =>
@@ -139,6 +155,7 @@ $('servicios').innerHTML = SERVICIOS.map(s =>
 $('servicios').addEventListener('click', e => {
   const b = e.target.closest('.op'); if(!b) return;
   st.servicio = b.dataset.id;
+  medir('turno_servicio', {servicio: nombreServicio(st.servicio)});
   document.querySelectorAll('#servicios .op').forEach(x => x.classList.toggle('sel', x===b));
   habilitar(st.modo ? 3 : 2);
   if (st.modo) cargarDias();
@@ -147,6 +164,7 @@ $('servicios').addEventListener('click', e => {
 
 document.querySelectorAll('[data-modo]').forEach(b => b.addEventListener('click', () => {
   st.modo = b.dataset.modo;
+  medir('turno_modalidad', {modalidad: st.modo});
   document.querySelectorAll('[data-modo]').forEach(x => x.classList.toggle('sel', x===b));
   $('campoBarrio').classList.toggle('oculto', st.modo !== 'domicilio');
   habilitar(3); cargarDias();
@@ -164,7 +182,7 @@ async function cargarDias(){
   if (prev) elegirDia(prev); else { $('sinHoras').textContent = 'No hay horarios libres en los próximos días. Escribime por WhatsApp y lo vemos.'; $('sinHoras').classList.remove('oculto'); }
 }
 
-$('dias').addEventListener('click', e => { const b = e.target.closest('.dia'); if(b && !b.disabled) elegirDia(b.dataset.f); });
+$('dias').addEventListener('click', e => { const b = e.target.closest('.dia'); if(b && !b.disabled){ medir('turno_dia'); elegirDia(b.dataset.f); } });
 
 async function elegirDia(f){
   st.fecha = f; st.hora = null; habilitar(3);
@@ -180,6 +198,7 @@ async function elegirDia(f){
 $('horas').addEventListener('click', e => {
   const b = e.target.closest('.hora'); if(!b) return;
   st.hora = b.dataset.h;
+  medir('turno_horario', {horario: st.hora});
   document.querySelectorAll('.hora').forEach(x => x.classList.toggle('sel', x===b));
   habilitar(4); resumen();
   $('p4').scrollIntoView({behavior:'smooth', block:'start'});
@@ -199,12 +218,16 @@ $('enviar').addEventListener('click', async () => {
       ...st, modalidad: st.modo, nombre:$('nombre').value, telefono:$('telefono').value,
       barrio:$('barrio').value, comentario:$('comentario').value, web:$('web').value })});
     const j = await r.json();
-    if (!r.ok) { $('error').textContent = j.error || 'Algo falló, probá de nuevo.'; if (r.status===409) elegirDia(st.fecha); return; }
+    if (!r.ok) { medir('turno_error', {estado: r.status}); $('error').textContent = j.error || 'Algo falló, probá de nuevo.'; if (r.status===409) elegirDia(st.fecha); return; }
+    const sv = SERVICIOS.find(x => x.id===st.servicio);
+    medir('turno_reservado', {servicio: sv.nombre, modalidad: st.modo, value: sv.precio + (st.modo==='domicilio' ? RECARGO : 0), currency: 'ARS'});
     btn.textContent = 'Abriendo WhatsApp…';
+    await new Promise(res => setTimeout(res, 400));
     if (j.whatsapp) window.location.href = j.whatsapp;
   } catch { $('error').textContent = 'Sin conexión. Probá de nuevo.'; }
   finally { setTimeout(() => { btn.disabled = false; btn.textContent = 'Pedir turno por WhatsApp'; }, 1500); }
 });
 </script>
+<script src="/assets/js/metricas.js?v=202611301800"></script>
 </body>
 </html>
