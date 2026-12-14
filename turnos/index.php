@@ -73,17 +73,45 @@ foreach ($CFG['servicios'] as $k => $s) {
   .aviso-cookies button{border:1px solid var(--violeta);border-radius:50px;padding:8px 20px;font:inherit;cursor:pointer}
   .aviso-cookies .aviso-rechazar{background:transparent;color:var(--violeta)}
   .aviso-cookies .aviso-aceptar{background:var(--violeta);color:#fff}
+  /* Vista semanal de turnos disponibles */
+  .sem-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+  .sem-nav button{width:40px;height:40px;border-radius:50%;border:1.5px solid var(--linea);background:#fff;font:inherit;font-size:1.2rem;color:var(--violeta);cursor:pointer}
+  .sem-nav button:disabled{opacity:.3;cursor:default}
+  .sem-tit{font-weight:700;text-align:center;flex:1}
+  .sem-dia{display:flex;gap:12px;padding:10px 0;border-top:1px solid var(--linea)}
+  .sem-dia:first-child{border-top:0}
+  .sem-fecha{flex:none;width:58px;text-align:center;line-height:1.2}
+  .sem-fecha .ds{font-size:.72rem;text-transform:uppercase;color:var(--muted);letter-spacing:.04em}
+  .sem-fecha .dn{font-size:1.3rem;font-weight:700}
+  .sem-horas{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .sem-h{border:1.5px solid var(--linea);background:#fff;border-radius:10px;padding:5px 9px;font:inherit;font-size:.88rem;font-weight:700;color:var(--ink);cursor:pointer}
+  .sem-h:hover{border-color:var(--lila)}
+  .sem-h.sel{background:var(--violeta);border-color:var(--violeta);color:#fff}
+  .sem-sin{color:var(--muted);font-size:.88rem}
+  .elegido{background:var(--suave);border-radius:12px;padding:10px 14px;margin:0 0 14px;font-size:.92rem}
 </style>
 </head>
 <body>
 <header>
   <h1 class="marca">Masajes Holísticos</h1>
-  <p>Elegí tu sesión, el día y el horario que mejor te quede. Es tu tiempo.</p>
+  <p>Mirá los horarios libres de la semana y elegí el que mejor te quede. Es tu tiempo.</p>
 </header>
 
 <main>
+  <section class="paso" id="semana">
+    <h2>Turnos disponibles</h2>
+    <div class="sem-nav">
+      <button type="button" id="semAnt" aria-label="Semana anterior">‹</button>
+      <div class="sem-tit" id="semTit">Cargando…</div>
+      <button type="button" id="semSig" aria-label="Semana siguiente">›</button>
+    </div>
+    <div id="semDias"></div>
+    <p class="nota">Tocá un horario para reservarlo. La disponibilidad final depende de la sesión que elijas.</p>
+  </section>
+
   <section class="paso" id="p1">
     <h2><span class="num">1</span> ¿Qué sesión querés?</h2>
+    <p class="elegido oculto" id="elegido"></p>
     <div class="opciones" id="servicios"></div>
   </section>
 
@@ -147,6 +175,42 @@ function medir(evento, datos){
 }
 const nombreServicio = id => (SERVICIOS.find(x => x.id===id) || {}).nombre || id;
 
+// ---------- Vista semanal ----------
+let semana = 0, semMax = 0;
+// En la vista semanal se muestran las horas en punto (las medias horas se ven al reservar)
+const enPunto = hs => { const p = hs.filter(h => h.endsWith(':00')); return p.length ? p : hs; };
+const pre = {fecha:null, hora:null}; // horario elegido desde la vista semanal
+async function cargarSemana(){
+  $('semDias').innerHTML = '<p class="vacio">Buscando horarios…</p>';
+  const r = await fetch(`api.php?accion=semana&semana=${semana}`).then(r=>r.json());
+  semana = r.semana; semMax = r.max;
+  $('semAnt').disabled = semana <= 0; $('semSig').disabled = semana >= semMax;
+  if (r.dias.length){
+    const a = fd(r.dias[0].fecha), b = fd(r.dias[r.dias.length-1].fecha);
+    $('semTit').textContent = semana === 0 ? 'Esta semana' : `Del ${a.getDate()} de ${ML[a.getMonth()]} al ${b.getDate()} de ${ML[b.getMonth()]}`;
+  }
+  $('semDias').innerHTML = r.dias.map(d => { const x = fd(d.fecha);
+    const hoy = d.fecha === r.hoy;
+    const horas = d.pasado ? '<span class="sem-sin">—</span>'
+      : d.horarios.length ? enPunto(d.horarios).map(h => `<button type="button" class="sem-h${pre.fecha===d.fecha&&pre.hora===h?' sel':''}" data-f="${d.fecha}" data-h="${h}">${h}</button>`).join('')
+      : `<span class="sem-sin">${hoy ? 'Hoy ya no quedan horarios' : 'Sin horarios libres'}</span>`;
+    return `<div class="sem-dia"><div class="sem-fecha"><div class="ds">${DS[x.getDay()]}</div><div class="dn">${x.getDate()}</div></div><div class="sem-horas">${horas}</div></div>`; }).join('');
+}
+$('semAnt').addEventListener('click', () => { if (semana > 0){ semana--; medir('turno_semana', {semana}); cargarSemana(); } });
+$('semSig').addEventListener('click', () => { if (semana < semMax){ semana++; medir('turno_semana', {semana}); cargarSemana(); } });
+$('semDias').addEventListener('click', e => {
+  const b = e.target.closest('.sem-h'); if(!b) return;
+  pre.fecha = b.dataset.f; pre.hora = b.dataset.h; st.fecha = pre.fecha;
+  medir('turno_semana_horario', {horario: pre.hora});
+  document.querySelectorAll('.sem-h').forEach(x => x.classList.toggle('sel', x===b));
+  const d = fd(pre.fecha);
+  $('elegido').innerHTML = `Elegiste el <b>${DL[d.getDay()]} ${d.getDate()} de ${ML[d.getMonth()]} a las ${pre.hora} h</b>. Ahora elegí la sesión.`;
+  $('elegido').classList.remove('oculto');
+  if (st.servicio && st.modo) cargarDias();
+  $('p1').scrollIntoView({behavior:'smooth', block:'start'});
+});
+cargarSemana();
+
 function habilitar(n){ for(let i=2;i<=4;i++) $('p'+i).classList.toggle('bloqueado', i>n); }
 
 $('servicios').innerHTML = SERVICIOS.map(s =>
@@ -193,6 +257,12 @@ async function elegirDia(f){
   $('horas').innerHTML = r.horarios.map(h => `<button type="button" class="hora" data-h="${h}">${h}</button>`).join('');
   $('sinHoras').classList.toggle('oculto', r.horarios.length > 0);
   $('sinHoras').textContent = 'Este día ya no tiene horarios libres. Probá con otro.';
+  if (pre.fecha === f && pre.hora){
+    const b = document.querySelector(`.hora[data-h="${pre.hora}"]`);
+    if (b) b.click();
+    else { $('sinHoras').textContent = `Las ${pre.hora} h no alcanza para esta sesión. Elegí otro horario.`; $('sinHoras').classList.remove('oculto'); }
+    pre.hora = null;
+  }
 }
 
 $('horas').addEventListener('click', e => {

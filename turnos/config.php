@@ -51,12 +51,6 @@ return [
             'minutos' => 120,
             'precio'  => 70000,
         ],
-        'full' => [
-            'nombre'  => 'Full Sensaciones',
-            'detalle' => '120 min · La experiencia más completa e intensa. Los detalles los conversamos.',
-            'minutos' => 120,
-            'precio'  => 85000,
-        ],
     ],
 
     // Dónde se guarda la base de datos: fuera de public_html, para que no sea

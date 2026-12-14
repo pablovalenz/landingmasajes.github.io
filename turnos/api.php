@@ -23,6 +23,24 @@ if ($accion === 'dias') {
     salir(['dias' => $out]);
 }
 
+// --- Semana: horarios libres de cada día de atención, por semana ---
+// semana=0 es la semana actual (lunes a domingo), 1 la siguiente, etc.
+// Usa la sesión más corta en el espacio, para mostrar desde qué horarios hay lugar.
+if ($accion === 'semana') {
+    $maxSem = (int)ceil(($CFG['dias_a_mostrar'] + 7) / 7) - 1;
+    $sem = max(0, min($maxSem, (int)($_GET['semana'] ?? 0)));
+    $corta = null;
+    foreach ($CFG['servicios'] as $k => $s) if ($corta === null || $s['minutos'] < $CFG['servicios'][$corta]['minutos']) $corta = $k;
+    $lunes = strtotime('monday this week', strtotime('today')) + $sem * 7 * 86400;
+    $dias = [];
+    for ($i = 0; $i < 7; $i++) {
+        $f = date('Y-m-d', strtotime("+$i days", $lunes));
+        if (!in_array((int)date('N', strtotime($f)), $CFG['dias'], true)) continue;
+        $dias[] = ['fecha' => $f, 'pasado' => $f < date('Y-m-d'), 'horarios' => fecha_valida($f) ? horarios_libres($f, $corta, 'espacio') : []];
+    }
+    salir(['semana' => $sem, 'max' => $maxSem, 'hoy' => date('Y-m-d'), 'dias' => $dias]);
+}
+
 // --- Horarios libres de un día ---
 if ($accion === 'horarios') {
     $fecha     = $_GET['fecha'] ?? '';

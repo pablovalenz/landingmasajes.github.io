@@ -103,7 +103,8 @@ function horarios_libres(string $fecha, string $servicio, string $modalidad): ar
 
 function precio(string $servicio, string $modalidad): int {
     global $CFG;
-    return $CFG['servicios'][$servicio]['precio'] + ($modalidad === 'domicilio' ? $CFG['recargo_domicilio'] : 0);
+    $base = $CFG['servicios'][$servicio]['precio'] ?? 0; // 0 si la sesión ya no se ofrece
+    return $base + ($modalidad === 'domicilio' ? $CFG['recargo_domicilio'] : 0);
 }
 
 function pesos(int $n): string {

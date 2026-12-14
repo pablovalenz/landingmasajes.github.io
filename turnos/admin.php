@@ -106,7 +106,7 @@ function wa_cliente(string $tel): string {
   <div class="t <?= h($t['estado']) ?>">
     <div class="top"><span><?= h(substr($t['inicio'], 11)) ?>–<?= h(substr($t['fin'], 11)) ?> · <?= h($t['nombre']) ?></span><span class="tag"><?= h($t['estado']) ?></span></div>
     <div class="info"><?= h($s['nombre']) ?> · <?= $t['modalidad'] === 'domicilio' ? 'A domicilio (' . h($t['barrio']) . ')' : 'En el espacio' ?>
-      · <?= h(pesos(precio($t['servicio'], $t['modalidad']))) ?> · Tel. <?= h($t['telefono']) ?> · Pedido #<?= (int)$t['id'] ?>
+      <?= isset($CFG['servicios'][$t['servicio']]) ? '· ' . h(pesos(precio($t['servicio'], $t['modalidad']))) : '' ?> · Tel. <?= h($t['telefono']) ?> · Pedido #<?= (int)$t['id'] ?>
       <?php if ($t['comentario']) echo '<br>“' . h($t['comentario']) . '”'; ?></div>
     <div class="acc">
       <a class="b wa" href="<?= h(wa_cliente($t['telefono'])) ?>" target="_blank" rel="noopener">WhatsApp</a>
