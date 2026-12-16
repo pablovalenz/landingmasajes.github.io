@@ -20,6 +20,10 @@ return [
     'hora_inicio' => '10:00',   // primer turno posible
     'hora_fin'    => '21:00',   // la sesión tiene que terminar a esta hora como máximo
 
+    // Días con turno nocturno: último horario en que puede EMPEZAR una sesión
+    // (4 = jueves, 5 = viernes, 6 = sábado). Esos días no se aplica hora_fin.
+    'ultimo_inicio' => [4 => '22:00', 5 => '22:00', 6 => '22:00'],
+
     'paso_minutos'      => 30,  // cada cuánto se ofrece un horario (10:00, 10:30, 11:00...)
     'anticipacion_min'  => 120, // no se puede reservar con menos de 2 h de anticipación
     'dias_a_mostrar'    => 30,  // cuántos días hacia adelante se pueden ver

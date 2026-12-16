@@ -87,9 +87,11 @@ function horarios_libres(string $fecha, string $servicio, string $modalidad): ar
     $tomados = intervalos_tomados($fecha);
     $t   = ts("$fecha {$CFG['hora_inicio']}");
     $fin = ts("$fecha {$CFG['hora_fin']}");
+    $nocturno = $CFG['ultimo_inicio'][(int)date('N', strtotime($fecha))] ?? null;
+    $ultimo = $nocturno ? ts("$fecha $nocturno") : $fin - $dur; // último inicio posible
     $min = time() + $CFG['anticipacion_min'] * 60;
     $libres = [];
-    for (; $t + $dur <= $fin; $t += $CFG['paso_minutos'] * 60) {
+    for (; $t <= $ultimo; $t += $CFG['paso_minutos'] * 60) {
         if ($t < $min) continue;
         [$a, $b] = ocupado(date('Y-m-d H:i', $t), date('Y-m-d H:i', $t + $dur), $modalidad);
         $choca = false;
