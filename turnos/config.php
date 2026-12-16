@@ -44,7 +44,7 @@ return [
             'precio'  => 45000,
         ],
         'holistico' => [
-            'nombre'  => 'Masaje holístico sensitivo',
+            'nombre'  => 'Masaje holístico sensorial',
             'detalle' => '90 min de masaje · 2 h en total con la charla previa. La experiencia esencial.',
             'minutos' => 120,
             'precio'  => 60000,
