@@ -38,7 +38,7 @@ return [
     // "minutos" = tiempo que se bloquea en la agenda (incluye la charla previa).
     'servicios' => [
         'mini' => [
-            'nombre'  => 'Mini sesión',
+            'nombre'  => 'Sesión Esencial',
             'detalle' => '60 min · Una pausa para soltar tensiones y descubrir la experiencia.',
             'minutos' => 60,
             'precio'  => 50000,
