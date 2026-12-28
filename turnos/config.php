@@ -41,7 +41,7 @@ return [
             'nombre'  => 'Mini sesión',
             'detalle' => '60 min · Una pausa para soltar tensiones y descubrir la experiencia.',
             'minutos' => 60,
-            'precio'  => 45000,
+            'precio'  => 50000,
         ],
         'holistico' => [
             'nombre'  => 'Masaje holístico sensorial',
